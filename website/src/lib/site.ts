@@ -12,7 +12,7 @@ export const SITE = {
   discordUrl: "https://discord.com/users/889514676067635250",
   // Served by the website itself; scripts/zip-extension.mjs builds it before every build
   downloadUrl: "/streaksync-extension.zip",
-  version: "1.0.2",
+  version: "1.0.3",
   // Footer credit: the name is shown, the link goes to the personal site
   authorName: "Sahil Mishra",
   authorUrl: "https://sahilmishra.dev",

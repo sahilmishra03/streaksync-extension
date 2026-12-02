@@ -224,6 +224,8 @@ test('toolbar icon follows Chrome light/dark mode: black bars in light, white ba
   assert.match(src, /colorScheme: \(\{ scheme \}\) => applyColorScheme\(scheme\)/);
   assert.doesNotMatch(src, /setTheme/, 'the website no longer decides the icon');
   assert.match(read('extension/offscreen.js'), /prefers-color-scheme: dark/);
+  // Hidden pages never render, so "change" events alone miss theme switches
+  assert.match(read('extension/offscreen.js'), /setInterval\(report, CHECK_EVERY_MS\)/);
   assert.ok(fs.existsSync(path.join(root, 'extension/offscreen.html')));
 
   const block = (scheme) => src.match(new RegExp(`${scheme}: \\{([^}]*)\\}`))[1];
