@@ -9,31 +9,72 @@ import { STREAKSYNC_CONFIG, DEFAULT_REMINDER_TIMES, MAX_REMINDER_TIMES } from '.
 import { PLATFORMS, USERNAME_RE, TIME_RE, todayIn, minutesNowIn, timeToMinutes, checkPlatform } from './platforms.js';
 
 const PLATFORM_IDS = Object.keys(PLATFORMS);
-const DARK_ICON_PATHS = {
-  16: 'icons/icon16-dark.png',
-  32: 'icons/icon32-dark.png',
-  48: 'icons/icon48-dark.png',
-  128: 'icons/icon128-dark.png'
-};
-const LIGHT_ICON_PATHS = {
-  16: 'icons/icon16.png',
-  32: 'icons/icon32.png',
-  48: 'icons/icon48.png',
-  128: 'icons/icon128.png'
+
+// ---------- Toolbar icon follows Chrome's light/dark mode ----------
+// Light mode: black bars (icon*-dark.png). Dark mode: white bars (icon*.png).
+// The amber flame is the same in both.
+const ICONS_FOR_SCHEME = {
+  light: {
+    16: 'icons/icon16-dark.png',
+    32: 'icons/icon32-dark.png',
+    48: 'icons/icon48-dark.png',
+    128: 'icons/icon128-dark.png'
+  },
+  dark: {
+    16: 'icons/icon16.png',
+    32: 'icons/icon32.png',
+    48: 'icons/icon48.png',
+    128: 'icons/icon128.png'
+  }
 };
 
-async function updateActionIcon(theme) {
-  if (!theme) {
-    const stored = await chrome.storage.local.get('iconTheme');
-    theme = stored.iconTheme || 'light';
-  }
-  const paths = theme === 'dark' ? DARK_ICON_PATHS : LIGHT_ICON_PATHS;
-  await chrome.action.setIcon({ path: paths });
+const iconsForScheme = (scheme) => ICONS_FOR_SCHEME[scheme === 'dark' ? 'dark' : 'light'];
+
+async function currentScheme() {
+  const { colorScheme } = await chrome.storage.local.get('colorScheme');
+  return colorScheme === 'dark' ? 'dark' : 'light';
 }
 
-updateActionIcon();
-chrome.runtime.onStartup.addListener(() => updateActionIcon());
-chrome.runtime.onInstalled.addListener(() => updateActionIcon());
+async function applyColorScheme(scheme) {
+  if (scheme !== 'light' && scheme !== 'dark') throw new Error('Invalid color scheme');
+  await chrome.storage.local.set({ colorScheme: scheme });
+  await chrome.action.setIcon({ path: iconsForScheme(scheme) });
+}
+
+// Service workers have no matchMedia, so a hidden offscreen page watches the color scheme
+const OFFSCREEN_URL = 'offscreen.html';
+let watcherSetup = null;
+function ensureThemeWatcher() {
+  watcherSetup ??= createThemeWatcher().finally(() => {
+    watcherSetup = null;
+  });
+  return watcherSetup;
+}
+
+async function createThemeWatcher() {
+  if (!chrome.offscreen) return;
+  const contexts = await chrome.runtime.getContexts({
+    contextTypes: ['OFFSCREEN_DOCUMENT'],
+    documentUrls: [chrome.runtime.getURL(OFFSCREEN_URL)]
+  });
+  if (contexts.length > 0) return;
+  await chrome.offscreen.createDocument({
+    url: OFFSCREEN_URL,
+    reasons: ['MATCH_MEDIA'],
+    justification: "Match the toolbar icon to Chrome's light or dark mode"
+  });
+}
+
+async function initToolbarIcon() {
+  // Show the last known icon right away, then let the watcher correct it
+  await chrome.action.setIcon({ path: iconsForScheme(await currentScheme()) });
+  await ensureThemeWatcher();
+}
+
+const startIconWatcher = () => initToolbarIcon().catch((e) => console.warn('Theme icon setup failed:', e.message));
+startIconWatcher();
+chrome.runtime.onStartup.addListener(startIconWatcher);
+chrome.runtime.onInstalled.addListener(startIconWatcher);
 
 export const DEFAULT_SETTINGS = {
   onboarded: false,
@@ -76,7 +117,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
     'emailAlertsEnabled'
   ]);
   await chrome.storage.sync.remove(REMOVED_SYNC_KEYS);
-  await chrome.storage.local.remove(['lastNotifiedDate', 'lastEmailedDate']);
+  await chrome.storage.local.remove(['lastNotifiedDate', 'lastEmailedDate', 'iconTheme']);
 
   const settings = await getSettings();
   // Carry over setups from the previous version
@@ -207,6 +248,8 @@ function nextOccurrence(time) {
 // ---------- Messages from the popup and settings page ----------
 
 const handlers = {
+  // Sent by offscreen.html, the popup and the settings page whenever Chrome's mode is known
+  colorScheme: ({ scheme }) => applyColorScheme(scheme),
   manualSync: () => checkStreaks(),
   connectGitHub: () => connectGitHub(),
   disconnectGitHub: () => disconnectGitHub(),
@@ -232,12 +275,6 @@ const WEBSITE_ORIGINS = new Set(STREAKSYNC_CONFIG.SETTINGS_ORIGINS);
 
 const externalHandlers = {
   getState: () => getState(),
-  setTheme: async ({ theme }) => {
-    if (theme !== 'light' && theme !== 'dark') throw new Error('Invalid theme');
-    await chrome.storage.local.set({ iconTheme: theme });
-    await updateActionIcon(theme);
-    return { updated: true };
-  },
   connectGitHub: () => connectGitHub(),
   disconnectGitHub: () => disconnectGitHub(),
   detectAccount: ({ platform }) => detectAccount(platform),
@@ -507,7 +544,7 @@ async function doCheckStreaks() {
       const names = pending.map((id) => PLATFORMS[id].name).join(', ');
       chrome.notifications.create(`streak-${today}-${latest}`, {
         type: 'basic',
-        iconUrl: 'icons/icon48.png',
+        iconUrl: iconsForScheme(await currentScheme())[48],
         title: '🚨 Your streak is at risk!',
         message: `Still to do today: ${names}`,
         priority: 2

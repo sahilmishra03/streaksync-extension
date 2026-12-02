@@ -2,6 +2,12 @@ const $ = (id) => document.getElementById(id);
 const NAMES = { github: 'GitHub', leetcode: 'LeetCode', gfg: 'GeeksforGeeks' };
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+// Keep the toolbar icon in step with Chrome's light/dark mode (backup for the offscreen watcher)
+chrome.runtime.sendMessage(
+  { action: 'colorScheme', scheme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light' },
+  () => void chrome.runtime.lastError
+);
+
 document.addEventListener('DOMContentLoaded', () => {
   render();
   const openSettings = () => chrome.runtime.openOptionsPage();

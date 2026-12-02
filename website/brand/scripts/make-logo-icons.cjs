@@ -52,4 +52,15 @@ const OUTPUTS = [
 
 (async () => {
   for (const [variant, size, out] of OUTPUTS) await render(variant, size, out);
+
+  // Browser-tab favicon: black bars in light mode, white bars in dark mode.
+  // The media query inside the SVG follows the browser's color scheme and updates live.
+  const favicon = SVG.replace(/<!--[\s\S]*?-->\s*/, "")
+    .replace(
+      /(<svg[^>]*>)/,
+      `$1\n  <style>.bar{fill:${BARS["icon-dark"]}}@media (prefers-color-scheme: dark){.bar{fill:${BARS.icon}}}</style>`,
+    )
+    .replaceAll('fill="#F4F4F0"', 'class="bar"');
+  fs.writeFileSync(path.join(PUBLIC, "favicon.svg"), favicon);
+  console.log(`${path.join(PUBLIC, "favicon.svg")} (adaptive)`);
 })();

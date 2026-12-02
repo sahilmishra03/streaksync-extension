@@ -89,5 +89,4 @@ export const extension = {
     ),
   saveSettings: (settings: SaveInput) =>
     call<{ account: ExtState["accountSync"] & { status: string } }>("saveSettings", { settings }),
-  setTheme: (theme: "light" | "dark") => call<{ updated: boolean }>("setTheme", { theme }),
 };

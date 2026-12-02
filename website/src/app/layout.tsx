@@ -37,55 +37,12 @@ export const metadata: Metadata = {
     type: "website",
   },
   icons: {
+    // favicon.svg switches its bars with the browser theme: black in light mode, white in dark mode.
+    // The PNGs are black-bar fallbacks for browsers without SVG favicons (the site itself is light).
     icon: [
-      {
-        url: "/favicon-16x16.png",
-        sizes: "16x16",
-        type: "image/png",
-        media: "(prefers-color-scheme: dark)",
-      },
-      {
-        url: "/favicon-32x32.png",
-        sizes: "32x32",
-        type: "image/png",
-        media: "(prefers-color-scheme: dark)",
-      },
-      {
-        url: "/favicon-16x16-dark.png",
-        sizes: "16x16",
-        type: "image/png",
-        media: "(prefers-color-scheme: light)",
-      },
-      {
-        url: "/favicon-32x32-dark.png",
-        sizes: "32x32",
-        type: "image/png",
-        media: "(prefers-color-scheme: light)",
-      },
-      {
-        url: "/favicon-48x48.png",
-        sizes: "48x48",
-        type: "image/png",
-        media: "(prefers-color-scheme: dark)",
-      },
-      {
-        url: "/favicon-48x48-dark.png",
-        sizes: "48x48",
-        type: "image/png",
-        media: "(prefers-color-scheme: light)",
-      },
-      {
-        url: "/favicon.png",
-        sizes: "512x512",
-        type: "image/png",
-        media: "(prefers-color-scheme: dark)",
-      },
-      {
-        url: "/favicon-dark.png",
-        sizes: "512x512",
-        type: "image/png",
-        media: "(prefers-color-scheme: light)",
-      },
+      { url: "/favicon-32x32-dark.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-48x48-dark.png", sizes: "48x48", type: "image/png" },
+      { url: "/favicon.svg", type: "image/svg+xml", sizes: "any" },
     ],
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },

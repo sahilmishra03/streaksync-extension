@@ -216,14 +216,31 @@ test('background: first install opens the website setup page', () => {
   assert.match(src, /WEBSITE_URL\}\/settings\//);
 });
 
-test('settings page theme updates the matching extension icon assets', () => {
+test('toolbar icon follows Chrome light/dark mode: black bars in light, white bars in dark', () => {
   const src = read('extension/background.js');
-  assert.match(src, /setTheme: async/);
-  assert.match(src, /theme === 'dark' \? DARK_ICON_PATHS : LIGHT_ICON_PATHS/);
+  const manifest = JSON.parse(read('extension/manifest.json'));
+  assert.ok(manifest.permissions.includes('offscreen'), 'offscreen document watches prefers-color-scheme');
+  assert.match(src, /reasons: \['MATCH_MEDIA'\]/);
+  assert.match(src, /colorScheme: \(\{ scheme \}\) => applyColorScheme\(scheme\)/);
+  assert.doesNotMatch(src, /setTheme/, 'the website no longer decides the icon');
+  assert.match(read('extension/offscreen.js'), /prefers-color-scheme: dark/);
+  assert.ok(fs.existsSync(path.join(root, 'extension/offscreen.html')));
+
+  const block = (scheme) => src.match(new RegExp(`${scheme}: \\{([^}]*)\\}`))[1];
   for (const size of [16, 32, 48, 128]) {
+    // icon*-dark.png has dark (black) bars, icon*.png has light (white) bars
+    assert.ok(block('light').includes(`icons/icon${size}-dark.png`), `light mode ${size}px uses black bars`);
+    assert.ok(block('dark').includes(`icons/icon${size}.png'`), `dark mode ${size}px uses white bars`);
+    assert.equal(manifest.action.default_icon[size], `icons/icon${size}-dark.png`, 'default is light mode');
     assert.ok(fs.existsSync(path.join(root, `extension/icons/icon${size}-dark.png`)));
     assert.ok(fs.existsSync(path.join(root, `extension/icons/icon${size}.png`)));
   }
+});
+
+test('website favicon adapts to the browser theme', () => {
+  const svg = read('website/public/favicon.svg');
+  assert.match(svg, /\.bar\{fill:#0B1220\}@media \(prefers-color-scheme: dark\)\{\.bar\{fill:#F4F4F0\}\}/);
+  assert.match(read('website/src/app/layout.tsx'), /url: "\/favicon\.svg", type: "image\/svg\+xml"/);
 });
 
 test('no secrets in the extension', () => {
