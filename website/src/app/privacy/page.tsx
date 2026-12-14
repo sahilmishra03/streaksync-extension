@@ -55,8 +55,8 @@ export default function Privacy() {
             className="reveal mt-5 max-w-xl text-[15px] leading-relaxed text-[#262322]/60"
             style={{ animationDelay: "0.24s" }}
           >
-            StreakSync only collects what it needs to remind you about your streaks. Here&apos;s all
-            of it, in plain words.
+            Here&apos;s what StreakSync collects to send reminders and measure how people use the
+            extension and website.
           </p>
           <div className="reveal mt-12" style={{ animationDelay: "0.36s" }}>
             <AdvisoryLabel />
@@ -115,6 +115,10 @@ export default function Privacy() {
               which platforms you track (yes or no for each), whether email is on and how many
               reminder times you have. No usernames, emails or tokens. This is how we count how many
               people use StreakSync.
+            </p>
+            <p>
+              The website uses Cloudflare Web Analytics to count page views and measure how quickly
+              pages load. It does this without using cookies.
             </p>
           </Card>
           <Card emoji="👀" title="What StreakSync reads">

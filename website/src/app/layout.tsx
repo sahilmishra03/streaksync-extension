@@ -62,6 +62,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="flex min-h-full flex-col">
         <ClickSound />
         {children}
+        <script
+          defer
+          type="module"
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon='{"token": "f427759049c34c18adb59d3b1427e71a"}'
+        />
       </body>
     </html>
   );
